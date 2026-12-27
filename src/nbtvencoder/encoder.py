@@ -3,7 +3,7 @@
 This module is the faithful port of the original ``make-nbtv-still.pl`` proof of
 concept (see ``legacy/``).  It turns 8-bit images into the 16-bit PCM sample
 stream understood by an NBTV televisor, using OpenCV (``cv2``) for the image
-geometry that ImageMagick used to handle.
+geometry.
 
 The signal for a single frame is laid out as::
 
@@ -52,6 +52,12 @@ def _noise(rng: np.random.Generator, high: int, shape) -> np.ndarray:
 
 def _to_int16(samples: np.ndarray) -> np.ndarray:
     return np.clip(samples, -32768, 32767).astype(np.int16)
+
+
+def join_samples(chunks: Iterable[np.ndarray]) -> np.ndarray:
+    """Concatenate sample chunks into one int16 stream, empty when there are none."""
+    chunks = [chunk for chunk in chunks if chunk.size]
+    return np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.int16)
 
 
 @dataclass(frozen=True)
@@ -175,7 +181,4 @@ class NBTVEncoder:
     def encode_frames(self, frames: Iterable[np.ndarray], rng: RngLike = None) -> np.ndarray:
         """Encode an iterable of image arrays into a continuous sample stream."""
         rng = self.make_rng(rng)
-        chunks = [self.encode_image_array(frame, rng) for frame in frames]
-        if not chunks:
-            return np.zeros(0, dtype=np.int16)
-        return np.concatenate(chunks)
+        return join_samples(self.encode_image_array(frame, rng) for frame in frames)

@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 
 from .emulator import DEFAULT_SCALE, NBTVDecoder
-from .encoder import DEFAULT_STILL_DURATION, NBTVConfig, NBTVEncoder, RngLike
+from .encoder import DEFAULT_STILL_DURATION, NBTVConfig, NBTVEncoder, RngLike, join_samples
 from .media import (
     PathLike,
     is_video_path,
@@ -71,7 +71,7 @@ def encode_files(
     """Encode several files and concatenate the result into one sample stream."""
     encoder = _resolve_encoder(encoder, config, seed)
     rng = encoder.make_rng(rng)
-    chunks = [
+    return join_samples(
         encode_file(
             path,
             encoder,
@@ -81,11 +81,7 @@ def encode_files(
             force_video=force_video,
         )
         for path in paths
-    ]
-    chunks = [chunk for chunk in chunks if chunk.size]
-    if not chunks:
-        return np.zeros(0, dtype=np.int16)
-    return np.concatenate(chunks)
+    )
 
 
 def encode_to_wav(

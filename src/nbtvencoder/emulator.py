@@ -46,15 +46,7 @@ def group_frame_syncs(sync_starts: np.ndarray, config: NBTVConfig) -> list:
 
     gaps = np.diff(sync_starts)
     boundary = config.samples_per_line + max(1, config.framesync_samples // 2)
-    frame_starts = [0]
-    for index in range(1, count):
-        if gaps[index - 1] >= boundary:
-            frame_starts.append(index)
-
-    groups = []
-    for position, start in enumerate(frame_starts):
-        end = frame_starts[position + 1] if position + 1 < len(frame_starts) else count
-        groups.append(sync_starts[start:end])
+    groups = np.split(sync_starts, np.flatnonzero(gaps >= boundary) + 1)
 
     # Gap detection failed to delimit whole frames -> chunk by line count.
     if any(len(group) != config.lines for group in groups[:-1]) or len(groups[-1]) < config.lines:
